@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Classifier - Çiçek Sınıflandırması</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+            font-weight: 300;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1em;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="number"]:valid {
+            border-color: #4CAF50;
+        }
+
+        .unit {
+            position: absolute;
+            right: 20px;
+            color: #999;
+            font-size: 0.9em;
+            font-weight: 500;
+            pointer-events: none;
+        }
+
+        .input-hint {
+            font-size: 0.85em;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 600px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-predict {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .btn-predict:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-predict:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-predict:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #333;
+            max-width: 150px;
+            margin: 0 auto;
+        }
+
+        .btn-reset:hover:not(:disabled) {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            animation: slideIn 0.5s ease;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-box {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .predicted-class {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .class-name {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .confidence-text {
+            font-size: 1.1em;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .confidence-bar {
+            margin: 15px 0;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.8s ease;
+        }
+
+        .probabilities {
+            margin-top: 30px;
+        }
+
+        .prob-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1em;
+        }
+
+        .prob-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .prob-label {
+            min-width: 100px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .prob-bar-container {
+            flex: 1;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin: 0 15px;
+            overflow: hidden;
+        }
+
+        .prob-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.8s ease;
+        }
+
+        .prob-percentage {
+            min-width: 50px;
+            text-align: right;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            display: none;
+            padding: 20px;
+            background: #ffebee;
+            border-left: 4px solid #f44336;
+            border-radius: 5px;
+            color: #c62828;
+            margin-top: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 0.9em;
+            border-top: 1px solid #eee;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            color: #1565c0;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌸 Iris Classifier</h1>
+            <p>Çiçek Özellikleri Temelinde Sınıflandırma</p>
+        </div>
+
+        <div class="content">
+            <div class="info-box">
+                ℹ️ Lütfen çiçek özelliklerini santimetre (cm) cinsinden girin. Model otomatik olarak sınıflandırma yapacaktır.
+            </div>
+
+            <form id="predictionForm">
+                <div class="features-grid">
+                    <div class="form-group">
+                        <label for="sepalLength">Sepal Uzunluğu</label>
+                        <div class="input-wrapper">
+                            <input 
+                                type="number" 
+                                id="sepalLength" 
+                                name="sepalLength" 
+                                min="0" 
+                                max="10" 
+                                step="0.1" 
+                                placeholder="4.0" 
+                                required
+                            >
+                            <span class="unit">cm</span>
+                        </div>
+                        <div class="input-hint">İpucu: 4.0 - 8.0 cm arası</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sepalWidth">Sepal Genişliği</label>
+                        <div class="input-wrapper">
+                            <input 
+                                type="number" 
+                                id="sepalWidth" 
+                                name="sepalWidth" 
+                                min="0" 
+                                max="10" 
+                                step="0.1" 
+                                placeholder="3.0" 
+                                required
+                            >
+                            <span class="unit">cm</span>
+                        </div>
+                        <div class="input-hint">İpucu: 2.0 - 4.5 cm arası</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="petalLength">Petal Uzunluğu</label>
+                        <div class="input-wrapper">
+                            <input 
+                                type="number" 
+                                id="petalLength" 
+                                name="petalLength" 
+                                min="0" 
+                                max="10" 
+                                step="0.1" 
+                                placeholder="1.5" 
+                                required
+                            >
+                            <span class="unit">cm</span>
+                        </div>
+                        <div class="input-hint">İpucu: 1.0 - 7.0 cm arası</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="petalWidth">Petal Genişliği</label>
+                        <div class="input-wrapper">
+                            <input 
+                                type="number" 
+                                id="petalWidth" 
+                                name="petalWidth" 
+                                min="0" 
+                                max="10" 
+                                step="0.1" 
+                                placeholder="0.3" 
+                                required
+                            >
+                            <span class="unit">cm</span>
+                        </div>
+                        <div class="input-hint">İpucu: 0.1 - 2.5 cm arası</div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-predict">🔍 Sınıflandır</button>
+                    <button type="reset" class="btn-reset">↻ Temizle</button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px; color: #667eea;">Sınıflandırılıyor...</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="result-container" id="resultContainer">
+                <div class="result-title">📊 Sınıflandırma Sonucu</div>
+                
+                <div class="prediction-box">
+                    <div class="predicted-class">
+                        <div class="confidence-text">Tahmin Edilen Çiçek</div>
+                        <div class="class-name" id="predictedClass">-</div>
+                        <div class="confidence-text" id="confidenceText">Güven: -%</div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="probabilities">
+                        <div class="prob-title">Tüm Olasılıklar</div>
+                        <div class="prob-item">
+                            <span class="prob-label">🌺 Setosa</span>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar" id="probSetosa" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-percentage" id="probSetosaText">0%</span>
+                        </div>
+                        <div class="prob-item">
+                            <span class="prob-label">🌷 Versicolor</span>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar" id="probVersicolor" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-percentage" id="probVersicolorText">0%</span>
+                        </div>
+                        <div class="prob-item">
+                            <span class="prob-label">🌹 Virginica</span>
+                            <div class="prob-bar-container">
+                                <div class="prob-bar" id="probVirginica" style="width: 0%"></div>
+                            </div>
+                            <span class="prob-percentage" id="probVirginicaText">0%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>PyTorch & FastAPI ile Geliştirilen Iris Çiçek Sınıflandırması Modeli</p>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const resultContainer = document.getElementById('resultContainer');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Get form values
+            const sepalLength = parseFloat(document.getElementById('sepalLength').value);
+            const sepalWidth = parseFloat(document.getElementById('sepalWidth').value);
+            const petalLength = parseFloat(document.getElementById('petalLength').value);
+            const petalWidth = parseFloat(document.getElementById('petalWidth').value);
+
+            // Validate inputs
+            if (!sepalLength || !sepalWidth || !petalLength || !petalWidth) {
+                showError('Lütfen tüm alanları doldurunuz.');
+                return;
+            }
+
+            // Show loading
+            loading.classList.add('show');
+            errorMessage.classList.remove('show');
+            resultContainer.classList.remove('show');
+
+            try {
+                // Send prediction request
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sepal_length: sepalLength,
+                        sepal_width: sepalWidth,
+                        petal_length: petalLength,
+                        petal_width: petalWidth
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+
+                // Display results
+                displayResults(data);
+            } catch (error) {
+                showError('Tahmin yapılırken bir hata oluştu: ' + error.message);
+            } finally {
+                loading.classList.remove('show');
+            }
+        });
+
+        function displayResults(data) {
+            const classEmojis = {
+                'Setosa': '🌺',
+                'Versicolor': '🌷',
+                'Virginica': '🌹'
+            };
+
+            // Update predicted class
+            document.getElementById('predictedClass').textContent = 
+                `${classEmojis[data.predicted_class]} ${data.predicted_class}`;
+            
+            // Update confidence
+            const confidence = (data.confidence * 100).toFixed(2);
+            document.getElementById('confidenceText').textContent = `Güven: ${confidence}%`;
+            document.getElementById('confidenceFill').style.width = `${data.confidence * 100}%`;
+
+            // Update probabilities
+            const probs = data.probabilities;
+            updateProbabilityBar('Setosa', probs['Setosa']);
+            updateProbabilityBar('Versicolor', probs['Versicolor']);
+            updateProbabilityBar('Virginica', probs['Virginica']);
+
+            // Show result container
+            resultContainer.classList.add('show');
+        }
+
+        function updateProbabilityBar(className, probability) {
+            const percentage = (probability * 100).toFixed(2);
+            const barId = `prob${className}`;
+            const textId = `prob${className}Text`;
+
+            document.getElementById(barId).style.width = `${probability * 100}%`;
+            document.getElementById(textId).textContent = `${percentage}%`;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = '❌ ' + message;
+            errorMessage.classList.add('show');
+        }
+
+        // Reset form handler
+        form.addEventListener('reset', () => {
+            resultContainer.classList.remove('show');
+            errorMessage.classList.remove('show');
+        });
+    </script>
+</body>
+</html>
