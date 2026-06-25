@@ -243,49 +243,6 @@ curl http://127.0.0.1:9999/health
 | Edge | ✅ Desteklenmiştir | 90+ |
 | Opera | ✅ Desteklenmiştir | 76+ |
 
-## 🐛 Sorun Giderme
-
-### Port kullanımda hatası
-
-Eğer port 9999 kullanımda ise başka bir port seçebilirsiniz:
-
-```bash
-# app.py dosyasında port numarasını değiştirin
-# uvicorn.run(app, host="127.0.0.1", port=7000)
-```
-
-### Model dosyası bulunamıyor
-
-```
-FileNotFoundError: [Errno 2] No such file or directory: 'iris_model.pth'
-```
-
-Çözüm: `iris_model.pth` dosyasının proje köküne (app.py ile aynı dizinde) olduğundan emin olun.
-
-### Paket yükleme sorunu
-
-```bash
-pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-### Uvicorn başlama sorunu
-
-```bash
-# Verbose mode ile çalıştırın
-uvicorn app:app --host 127.0.0.1 --port 9999 --log-level debug
-```
-
-## 🎓 Modeli Yeniden Eğit
-
-`train.py` scriptini çalıştırarak modeli yeniden eğitebilirsiniz:
-
-```bash
-pip install scikit-learn torchmetrics
-python train.py
-```
-
-Bu komut yeni bir `iris_model.pth` dosyası oluşturacaktır.
 
 ## 🤝 Katkıda Bulunma
 
